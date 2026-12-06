@@ -56,6 +56,7 @@
     <small id="status" aria-live="polite"></small>
   </header>
 
+    <div class="panel" id="panel-inicio" role="tabpanel">
   <div class="banner" id="banner" hidden>
     <span>Estes valores são exemplos para você ver o app funcionando.</span>
     <button class="btn ghost" id="clearExamples" type="button">Limpar exemplos e começar</button>
@@ -82,8 +83,14 @@
     <div class="tile"><span>Saldo do mês</span><b class="num" id="tBal"></b></div>
   </div>
 
-  <div class="cols">
-    <section>
+  <section>
+      <h2>Para onde foi o dinheiro</h2>
+      <div class="bars" id="bars"></div>
+    </section>
+  </div>
+
+  <div class="panel" id="panel-lanc" role="tabpanel" hidden>
+  <section>
       <h2>Novo lançamento</h2>
       <form id="form">
         <div class="seg" role="group" aria-label="Tipo">
@@ -108,12 +115,13 @@
       </form>
     </section>
 
-    <section>
-      <h2>Para onde foi o dinheiro</h2>
-      <div class="bars" id="bars"></div>
-    </section>
+  <section>
+    <h2>Lançamentos do mês</h2>
+    <div class="list" id="list"></div>
+  </section>
   </div>
 
+  <div class="panel" id="panel-metas" role="tabpanel" hidden>
   <section>
     <h2>Meu objetivo de guardar</h2>
     <div class="grid">
@@ -144,12 +152,9 @@
     <p class="empty">Defina um limite por categoria. A barra avisa quando você passa de 80% e de 100%.</p>
     <div class="bars" id="budgets"></div>
   </section>
+  </div>
 
-  <section>
-    <h2>Lançamentos do mês</h2>
-    <div class="list" id="list"></div>
-  </section>
-
+  <div class="panel" id="panel-ajustes" role="tabpanel" hidden>
   <section>
     <h2>Minhas imagens dos humores</h2>
     <p class="empty">Escolha uma imagem da sua galeria para cada humor. Elas ficam guardadas só neste aparelho (não vão para a nuvem). Sem imagem, aparece o monstrinho.</p>
@@ -169,6 +174,14 @@
     </div>
     <p class="hint" id="bkMsg" aria-live="polite" style="margin:0"></p>
   </section>
+  </div>
+
+  <nav class="tabbar" role="tablist" aria-label="Seções">
+    <button type="button" role="tab" data-tab="inicio" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Início</span></button>
+    <button type="button" role="tab" data-tab="lanc" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span>Lançamentos</span></button>
+    <button type="button" role="tab" data-tab="metas" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg><span>Metas</span></button>
+    <button type="button" role="tab" data-tab="ajustes" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg><span>Ajustes</span></button>
+  </nav>
 </div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -176,5 +189,22 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="firebase-config.js"></script>
 <script src="app.js"></script>
+<script>
+(function(){
+  var btns=document.querySelectorAll(".tabbar [data-tab]");
+  function show(k){
+    var ok=false;
+    btns.forEach(function(b){if(b.dataset.tab===k)ok=true;});
+    if(!ok)k="inicio";
+    btns.forEach(function(b){b.setAttribute("aria-selected",b.dataset.tab===k?"true":"false");});
+    document.querySelectorAll(".panel").forEach(function(p){p.hidden=p.id!=="panel-"+k;});
+    try{localStorage.setItem("mc-tab",k);}catch(e){}
+    window.scrollTo(0,0);
+  }
+  btns.forEach(function(b){b.addEventListener("click",function(){show(b.dataset.tab);});});
+  var s="inicio"; try{s=localStorage.getItem("mc-tab")||"inicio";}catch(e){}
+  show(s);
+})();
+</script>
 </body>
 </html>
