@@ -26,6 +26,14 @@
 
 .row2 > label { min-width: 0; }
 input[type="date"] { min-width: 0; max-width: 100%; width: 100%; -webkit-appearance: none; appearance: none; }
+.catgrp { display: flex; flex-direction: column; gap: 8px; }
+.catgrp h3 { font-size: 1rem; }
+.catchips { display: flex; flex-wrap: wrap; gap: 8px; }
+.catchip { display: inline-flex; align-items: center; gap: 6px; background: var(--track); color: var(--fg); border-radius: 99px; padding: 4px 4px 4px 12px; font-weight: 700; font-size: .9rem; }
+.catchip button { width: 26px; height: 26px; border: 0; border-radius: 50%; background: var(--surface); color: var(--muted); font-size: 1.1rem; line-height: 1; cursor: pointer; }
+.catadd { display: flex; gap: 8px; }
+.catadd .btn { white-space: nowrap; }
+#catsBox { display: flex; flex-direction: column; gap: 20px; }
 </style>
 </head>
 <body>
@@ -170,6 +178,13 @@ input[type="date"] { min-width: 0; max-width: 100%; width: 100%; -webkit-appeara
 
   <div class="panel" id="panel-ajustes" role="tabpanel" hidden>
   <section>
+    <h2>Minhas categorias</h2>
+    <p class="empty">Crie categorias extras para despesas (ex.: Cartão) e para receitas (ex.: Décimo). Elas aparecem ao adicionar um lançamento e no orçamento.</p>
+    <div id="catsBox"></div>
+    <p class="hint" id="catMsg" aria-live="polite" style="margin:0"></p>
+  </section>
+
+  <section>
     <h2>Minhas imagens dos humores</h2>
     <p class="empty">Escolha uma imagem da sua galeria para cada humor. Elas ficam guardadas só neste aparelho (não vão para a nuvem). Sem imagem, aparece o monstrinho.</p>
     <div id="picker"></div>
@@ -202,7 +217,7 @@ input[type="date"] { min-width: 0; max-width: 100%; width: 100%; -webkit-appeara
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="firebase-config.js"></script>
-<script src="app.js"></script>
+<script src="app.js?v=3"></script>
 <script>
 (function(){
   var btns=document.querySelectorAll(".tabbar [data-tab]");

@@ -16,12 +16,13 @@
     5: { title: "Mês bem no vermelho", text: "O buraco está grande. Revise os maiores gastos primeiro." }
   };
 
-  function emptyState() { return { tx: [], budgets: {}, examples: false, goal: { name: "", target: 0, current: 0, monthly: 0 } }; }
+  function emptyState() { return { tx: [], budgets: {}, cats: { exp: [], inc: [] }, examples: false, goal: { name: "", target: 0, current: 0, monthly: 0 } }; }
   function normalize(s) {
     var base = emptyState();
     if (!s || !Array.isArray(s.tx)) return base;
     base.tx = s.tx; base.budgets = s.budgets || {}; base.examples = !!s.examples;
     base.goal = s.goal || base.goal;
+    base.cats = { exp: (s.cats && Array.isArray(s.cats.exp)) ? s.cats.exp : [], inc: (s.cats && Array.isArray(s.cats.inc)) ? s.cats.inc : [] };
     return base;
   }
 
@@ -179,8 +180,49 @@
     save();
   }
 
+  function allCats(t) {
+    var base = (t === "exp" ? EXP_CATS : INC_CATS).filter(function (c) { return c !== "Outros"; });
+    var extra = (state.cats && state.cats[t]) || [];
+    return base.concat(extra, ["Outros"]);
+  }
+  var catsKey = "";
+  function renderCats() {
+    catsKey = JSON.stringify(state.cats);
+    var cur = el("cat").value;
+    fillCats();
+    if (allCats(type).indexOf(cur) >= 0) el("cat").value = cur;
+    el("catsBox").innerHTML = ["exp", "inc"].map(function (t) {
+      var def = (t === "exp" ? EXP_CATS : INC_CATS).join(", ");
+      var chips = (state.cats[t] || []).map(function (c) {
+        return '<span class="catchip">' + esc(c) + '<button type="button" data-rm="' + t + '" data-name="' + esc(c) + '" aria-label="Remover ' + esc(c) + '">\u00d7</button></span>';
+      }).join("");
+      return '<div class="catgrp"><h3>' + (t === "exp" ? "Categorias de despesa" : "Categorias de receita") + '</h3>' +
+        '<small class="hint">Já existem: ' + def + '</small>' +
+        (chips ? '<div class="catchips">' + chips + '</div>' : '') +
+        '<div class="catadd"><input id="new-' + t + '" type="text" maxlength="24" placeholder="' + (t === "exp" ? "Ex.: Cartão" : "Ex.: Décimo") + '" aria-label="Nova categoria"><button type="button" class="btn" data-add="' + t + '">Adicionar</button></div></div>';
+    }).join("");
+  }
+  el("catsBox").addEventListener("click", function (e) {
+    var add = e.target.getAttribute && e.target.getAttribute("data-add");
+    var rm = e.target.getAttribute && e.target.getAttribute("data-rm");
+    if (add) {
+      var name = el("new-" + add).value.replace(/["'<>&]/g, "").trim().slice(0, 24);
+      if (!name) { el("catMsg").textContent = "Digite o nome da categoria."; return; }
+      var exists = allCats(add).some(function (c) { return c.toLowerCase() === name.toLowerCase(); });
+      if (exists) { el("catMsg").textContent = "Essa categoria já existe."; return; }
+      state.cats[add].push(name);
+      save(); renderCats(); render();
+      el("catMsg").textContent = "Categoria \u201c" + name + "\u201d adicionada.";
+    } else if (rm) {
+      var nm = e.target.getAttribute("data-name");
+      state.cats[rm] = state.cats[rm].filter(function (c) { return c !== nm; });
+      save(); renderCats(); render();
+      el("catMsg").textContent = "Categoria removida. Lançamentos antigos continuam na lista.";
+    }
+  });
+
   function fillCats() {
-    var list = type === "exp" ? EXP_CATS : INC_CATS;
+    var list = allCats(type);
     el("cat").innerHTML = list.map(function (c) { return "<option>" + c + "</option>"; }).join("");
   }
   function setType(t) {
@@ -214,6 +256,7 @@
   function render() {
     el("monthLabel").textContent = view.toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
     el("banner").hidden = !state.examples;
+    if (JSON.stringify(state.cats) !== catsKey) renderCats();
     var tx = monthTx();
     var inc = 0, out = 0, byCat = {};
     tx.forEach(function (t) {
@@ -248,14 +291,14 @@
       return '<div><div class="bar-head"><span>' + esc(c) + '</span><span class="num">' + brl.format(byCat[c]) + " · " + pct.toFixed(0) + '%</span></div><div class="track"><div class="fill" style="width:' + pct + '%"></div></div></div>';
     }).join("") : '<p class="empty">Nenhuma despesa neste mês ainda.</p>';
 
-    el("budgets").innerHTML = EXP_CATS.map(function (c) {
+    el("budgets").innerHTML = allCats("exp").map(function (c) {
       var lim = Number(state.budgets[c]) || 0, spent = byCat[c] || 0;
       var pct = lim ? spent / lim * 100 : 0;
       var color = pct > 100 ? "var(--expense)" : pct >= 80 ? "var(--warn)" : "var(--accent)";
       var info = lim ? brl.format(spent) + " de " + brl.format(lim) + " (" + pct.toFixed(0) + "%)" : "Sem limite definido · gasto " + brl.format(spent);
       return '<div class="budget"><div class="info"><div class="bar-head"><span>' + c + '</span></div><small class="num">' + info +
         '</small><div class="track"><div class="fill" style="width:' + Math.min(pct, 100) + '%;background:' + color + '"></div></div></div>' +
-        '<label for="b-' + c + '">Limite (R$)<input id="b-' + c + '" data-cat="' + c + '" type="number" min="0" step="10" inputmode="decimal" value="' + (lim || "") + '"></label></div>';
+        '<label for="b-' + c.replace(/\s/g, "_") + '">Limite (R$)<input id="b-' + c.replace(/\s/g, "_") + '" data-cat="' + c + '" type="number" min="0" step="10" inputmode="decimal" value="' + (lim || "") + '"></label></div>';
     }).join("");
 
     el("list").innerHTML = tx.length ? tx.map(function (t) {
