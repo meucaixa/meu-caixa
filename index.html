@@ -34,6 +34,34 @@ input[type="date"] { min-width: 0; max-width: 100%; width: 100%; -webkit-appeara
 .catadd { display: flex; gap: 8px; }
 .catadd .btn { white-space: nowrap; }
 #catsBox { display: flex; flex-direction: column; gap: 20px; }
+.spend { background: linear-gradient(135deg, var(--hero-from), var(--hero-to)); color: #fff; border: 0; border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 4px; box-shadow: 0 8px 22px rgba(47,58,151,.25); }
+.spend.neg { background: linear-gradient(135deg, #8f2a52, #d63a63); }
+.spend span { color: rgba(255,255,255,.88); font-weight: 700; }
+.spend b { color: #fff; font-size: 2.4rem; line-height: 1.1; }
+.spend small { color: rgba(255,255,255,.82); font-size: .82rem; }
+#spendCalc { margin-top: 8px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.25); }
+.tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.tile { display: flex; flex-direction: column; gap: 2px; padding: 12px; border-radius: 16px; }
+.tile::before { content: ""; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; margin-bottom: 6px; }
+.tile:nth-child(1)::before { content: "\2191"; background: rgba(42,157,120,.18); color: var(--income); }
+.tile:nth-child(2)::before { content: "\2193"; background: rgba(214,58,99,.18); color: var(--expense); }
+.tile:nth-child(3)::before { content: "="; background: rgba(122,63,184,.18); color: var(--accent); }
+.tile span { font-size: .78rem; }
+.tile b { font-size: clamp(.95rem, 4.2vw, 1.35rem); margin-top: 0; }
+.gnew { display: grid; gap: 10px; }
+.goals { display: flex; flex-direction: column; gap: 16px; }
+.goal { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 16px; display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 16px; align-items: center; }
+.gplant svg { width: 120px; height: 120px; display: block; }
+.ginfo { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.ghead { display: flex; flex-direction: column; gap: 2px; }
+.ghead h3 { font-size: 1.1rem; overflow-wrap: anywhere; }
+.gstage { color: var(--accent); font-weight: 700; font-size: .85rem; }
+.gadd { display: flex; gap: 8px; }
+.gadd .btn { white-space: nowrap; }
+.gacts { display: flex; gap: 14px; }
+.gacts button { background: none; border: 0; color: var(--muted); font: 600 .82rem var(--font-body); padding: 4px 0; cursor: pointer; text-decoration: underline; }
+.gacts button.sure { color: var(--expense); }
+@media (max-width: 520px) { .goal { grid-template-columns: 1fr; justify-items: center; } .gplant svg { width: 170px; height: 170px; } .ginfo { width: 100%; } }
 </style>
 </head>
 <body>
@@ -145,34 +173,23 @@ input[type="date"] { min-width: 0; max-width: 100%; width: 100%; -webkit-appeara
 
   <div class="panel" id="panel-metas" role="tabpanel" hidden>
   <section>
-    <h2>Meu objetivo de guardar</h2>
-    <div class="grid">
-      <label for="gName">O que estou juntando
-        <input id="gName" type="text" placeholder="Ex.: Reserva de emergência" maxlength="40">
-      </label>
-      <div class="row2">
-        <label for="gTarget">Quanto quero juntar (R$)
-          <input id="gTarget" type="number" inputmode="decimal" min="0" step="50">
-        </label>
-        <label for="gCurrent">Quanto já tenho (R$)
-          <input id="gCurrent" type="number" inputmode="decimal" min="0" step="50">
-        </label>
-      </div>
-      <label for="gMonthly">Quanto quero guardar por mês (R$)
-        <input id="gMonthly" type="number" inputmode="decimal" min="0" step="10">
-      </label>
+    <h2>Minhas metas</h2>
+    <p class="empty">Crie uma meta e vá guardando aos poucos, no valor e no dia que quiser. A cada valor adicionado, sua plantinha cresce.</p>
+    <div class="gnew">
+      <label for="gName">Nome da meta<input id="gName" type="text" maxlength="40" placeholder="Ex.: Viagem"></label>
+      <label for="gTarget">Quanto quero juntar (R$)<input id="gTarget" type="number" inputmode="decimal" min="0" step="50"></label>
+      <button class="btn" id="gAdd" type="button">Criar meta</button>
     </div>
-    <div>
-      <div class="bar-head"><span id="gLabel"></span><span class="num" id="gPct"></span></div>
-      <div class="track"><div class="fill" id="gFill" style="width:0"></div></div>
-      <p class="hint num" id="gEta" style="margin:8px 0 0"></p>
-    </div>
+    <p class="hint" id="gMsg" aria-live="polite" style="margin:0"></p>
   </section>
+
+  <div class="goals" id="goals"></div>
 
   <section>
     <h2>Orçamento do mês</h2>
     <p class="empty">Defina um limite por categoria. A barra avisa quando você passa de 80% e de 100%.</p>
     <div class="bars" id="budgets"></div>
+    <button class="link" type="button" data-goto="ajustes">Falta uma categoria? Crie em Ajustes</button>
   </section>
   </div>
 
@@ -217,7 +234,7 @@ input[type="date"] { min-width: 0; max-width: 100%; width: 100%; -webkit-appeara
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="firebase-config.js"></script>
-<script src="app.js?v=3"></script>
+<script src="app.js?v=4"></script>
 <script>
 (function(){
   var btns=document.querySelectorAll(".tabbar [data-tab]");
@@ -232,6 +249,7 @@ input[type="date"] { min-width: 0; max-width: 100%; width: 100%; -webkit-appeara
   }
   btns.forEach(function(b){b.addEventListener("click",function(){show(b.dataset.tab);});});
   var s="inicio"; try{s=localStorage.getItem("mc-tab")||"inicio";}catch(e){}
+  document.querySelectorAll("[data-goto]").forEach(function(b){b.addEventListener("click",function(){show(b.dataset.goto);});});
   show(s);
 })();
 </script>

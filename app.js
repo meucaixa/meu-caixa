@@ -16,12 +16,16 @@
     5: { title: "Mês bem no vermelho", text: "O buraco está grande. Revise os maiores gastos primeiro." }
   };
 
-  function emptyState() { return { tx: [], budgets: {}, cats: { exp: [], inc: [] }, examples: false, goal: { name: "", target: 0, current: 0, monthly: 0 } }; }
+  function emptyState() { return { tx: [], budgets: {}, cats: { exp: [], inc: [] }, examples: false, goals: [] }; }
   function normalize(s) {
     var base = emptyState();
     if (!s || !Array.isArray(s.tx)) return base;
     base.tx = s.tx; base.budgets = s.budgets || {}; base.examples = !!s.examples;
-    base.goal = s.goal || base.goal;
+    if (Array.isArray(s.goals)) base.goals = s.goals;
+    else if (s.goal && (s.goal.name || Number(s.goal.target))) {
+      base.goals = [{ id: uidGen(), name: s.goal.name || "Minha meta", target: Number(s.goal.target) || 0,
+        deposits: Number(s.goal.current) > 0 ? [{ id: uidGen(), val: Number(s.goal.current), date: ymd(new Date()) }] : [] }];
+    }
     base.cats = { exp: (s.cats && Array.isArray(s.cats.exp)) ? s.cats.exp : [], inc: (s.cats && Array.isArray(s.cats.inc)) ? s.cats.inc : [] };
     return base;
   }
@@ -178,7 +182,7 @@
   function moodLevel(income, out) {
     var saldo = income - out;
     if (income <= 0) return out > 0 ? 5 : 3;
-    var happyMin = Math.max(HAPPY_PCT * income, Number(state.goal.monthly) || 0);
+    var happyMin = HAPPY_PCT * income;
     if (saldo >= happyMin) return 1;
     if (saldo > RISK_PCT * income) return 2;
     if (saldo >= 0) return 3;
@@ -189,9 +193,10 @@
   function seedExamples() {
     var m = monthKey(new Date());
     state = {
+      cats: { exp: [], inc: [] },
       examples: true,
       budgets: { "Mercado": 600, "Lazer": 250, "Transporte": 200 },
-      goal: { name: "Reserva de emergência", target: 6000, current: 1500, monthly: 400 },
+      goals: [{ id: uidGen(), name: "Reserva de emergência", target: 6000, deposits: [{ id: uidGen(), val: 1500, date: m + "-03" }] }],
       tx: [
         { id: uidGen(), type: "inc", desc: "Salário", val: 3200, cat: "Salário", date: m + "-05", ex: 1 },
         { id: uidGen(), type: "exp", desc: "Aluguel", val: 1100, cat: "Moradia", date: m + "-06", ex: 1 },
@@ -261,20 +266,109 @@
   }
 
   function setVal(id, v) { var n = el(id); if (document.activeElement !== n) n.value = v; }
-  function renderGoal() {
-    var g = state.goal, target = Number(g.target) || 0, cur = Number(g.current) || 0, mon = Number(g.monthly) || 0;
-    setVal("gName", g.name || ""); setVal("gTarget", target || ""); setVal("gCurrent", cur || ""); setVal("gMonthly", mon || "");
-    var pct = target ? Math.min(cur / target * 100, 100) : 0;
-    el("gFill").style.width = pct + "%";
-    el("gLabel").textContent = (g.name || "Meu objetivo") + ": " + brl.format(cur) + (target ? " de " + brl.format(target) : "");
-    el("gPct").textContent = target ? pct.toFixed(0) + "%" : "";
-    var eta;
-    if (target && cur >= target) eta = "Objetivo alcançado!";
-    else if (target && mon > 0) { var n = Math.ceil((target - cur) / mon); eta = "Faltam " + brl.format(target - cur) + ". Guardando " + brl.format(mon) + " por mês, você chega lá em cerca de " + n + (n === 1 ? " mês." : " meses."); }
-    else if (target) eta = "Faltam " + brl.format(target - cur) + ". Defina quanto quer guardar por mês para ver a previsão.";
-    else eta = "Preencha o valor que quer juntar para acompanhar o progresso.";
-    el("gEta").textContent = eta;
+  function savedIn(key) {
+    var t = 0;
+    state.goals.forEach(function (g) { g.deposits.forEach(function (d) { if (d.date.slice(0, 7) === key) t += d.val; }); });
+    return t;
   }
+  function heart(x, y, s, c) { return '<path transform="translate(' + x + ' ' + y + ') scale(' + s + ')" d="M0 8C-14-4-8-14 0-6C8-14 14-4 0 8Z" fill="none" stroke="' + c + '" stroke-width="2.2" stroke-linejoin="round"/>'; }
+  function leaf(x, y, rot, l, fill) {
+    return '<g transform="translate(' + x + ' ' + y + ') rotate(' + rot + ')"><path d="M0 0C' + l * .3 + ' ' + -l * .45 + ' ' + l * .8 + ' ' + -l * .45 + ' ' + l + ' 0C' + l * .8 + ' ' + l * .45 + ' ' + l * .3 + ' ' + l * .45 + ' 0 0Z" fill="' + fill + '" stroke="#7a4fc0" stroke-width="2" stroke-linejoin="round"/><path d="M2 0H' + l * .8 + '" stroke="#7a4fc0" stroke-width="1.5" opacity=".5"/></g>';
+  }
+  function pface(cx, cy, k, sad) {
+    var ink = "#1a1030", g = '<g transform="translate(' + cx + ' ' + cy + ') scale(' + k + ')">';
+    [-20, 20].forEach(function (x) {
+      g += '<ellipse cx="' + x + '" rx="12" ry="13" fill="#fff" stroke="' + ink + '" stroke-width="1.6"/><circle cx="' + x + '" cy="2" r="8.5" fill="#6b3fa8"/><circle cx="' + x + '" cy="2" r="6" fill="' + ink + '"/><circle cx="' + (x - 3) + '" cy="-2" r="3" fill="#fff"/>';
+    });
+    g += sad ? '<path d="M-9 22q9-9 18 0" fill="none" stroke="' + ink + '" stroke-width="3" stroke-linecap="round"/><path d="M-34-17l15 7M34-17l-15 7" stroke="#7a4fc0" stroke-width="3" stroke-linecap="round"/><path d="M-26 12c-4 6-5 9-5 11a5 5 0 0 0 10 0c0-2-1-5-5-11z" fill="#7cc6ff"/>'
+      : '<path d="M-9 14q9 15 18 0z" fill="#8a1f3a" stroke="' + ink + '" stroke-width="1.6" stroke-linejoin="round"/><path d="M-32-17q8-6 16-1M16-18q8-5 16 1" fill="none" stroke="#7a4fc0" stroke-width="3" stroke-linecap="round"/>';
+    return g + '<ellipse cx="-32" cy="15" rx="8" ry="5" fill="#ff8fa3" opacity=".6"/><ellipse cx="32" cy="15" rx="8" ry="5" fill="#ff8fa3" opacity=".6"/></g>';
+  }
+  var STAGE_NAMES = ["Broto murchinho", "Broto saudável", "Mudinha", "Muda crescida", "Arvorezinha", "Árvore bonita", "Árvore grande", "Você conseguiu!"];
+  function stageOf(pct, total) {
+    if (total <= 0) return 0;
+    return pct >= 100 ? 7 : pct >= 90 ? 6 : pct >= 70 ? 5 : pct >= 50 ? 4 : pct >= 30 ? 3 : pct >= 10 ? 2 : 1;
+  }
+  function plant(st) {
+    var F = "#b784f0", L = "#cfaaf9", E = "#7a4fc0", H = "#9a4fd0", i;
+    var s = '<ellipse cx="100" cy="188" rx="70" ry="9" fill="#a47fd8"/><path d="M44 188q8-14 24-9q8-10 22-6q12-9 26 3q14-5 24 9q10-2 16 3z" fill="#8f66c9" stroke="#6f4aa8" stroke-width="2" stroke-linejoin="round"/>';
+    if (st <= 3) {
+      var kb = st === 0 ? 1 : [1, .8, .72][st - 1], by = 184 - 62 * kb, top = [0, 76, 58, 40][st];
+      var stem = function (d) { return '<path d="' + d + '" fill="none" stroke="' + E + '" stroke-width="10" stroke-linecap="round"/><path d="' + d + '" fill="none" stroke="' + F + '" stroke-width="6" stroke-linecap="round"/>'; };
+      if (st === 0) s += stem("M100 132C100 104 96 88 116 80") + leaf(116, 80, 72, 40, "#a79bb8") + leaf(100, 112, 160, 34, "#a79bb8");
+      else {
+        s += stem("M100 " + (by + 6) + "V" + top);
+        s += leaf(100, top + 2, -35, 30 + st * 5, L) + leaf(100, top + 2, -145, 30 + st * 5, L);
+        for (i = 1; i < st; i++) s += leaf(100, top + 24 * i, -22, 24 + i * 4, F) + leaf(100, top + 24 * i, -158, 24 + i * 4, F);
+        s += heart(44, 120, 1, H) + heart(158, 104, 1.1, H);
+      }
+      s += '<g transform="translate(100 184) scale(' + kb + ')"><path d="M-38-6C-50-40-26-62 0-62C26-62 50-40 38-6C34 4-34 4-38-6Z" fill="' + (st === 0 ? "#b995d9" : F) + '" stroke="' + E + '" stroke-width="2.5" stroke-linejoin="round"/>' +
+        (st === 0 ? '<ellipse cx="22" cy="-40" rx="12" ry="7" fill="#8f8199" opacity=".5"/><ellipse cx="-24" cy="-14" rx="10" ry="6" fill="#8f8199" opacity=".45"/>' : '') + '</g>';
+      s += pface(100, 184 - 28 * kb, .72 * kb, st === 0);
+    } else {
+      var r = [0, 0, 0, 0, 34, 46, 56, 60][st], tH = [0, 0, 0, 0, 44, 52, 58, 62][st], cy = 186 - tH - r * .35, w = 12 + st * 2;
+      s += '<path d="M' + (100 - w) + ' 188Q' + (100 - w * .5) + ' 164 ' + (100 - w * .45) + ' ' + (186 - tH) + 'H' + (100 + w * .45) + 'Q' + (100 + w * .5) + ' 164 ' + (100 + w) + ' 188Z" fill="#a56fe0" stroke="' + E + '" stroke-width="2.5" stroke-linejoin="round"/>';
+      if (st === 7) s += heart(100, 176, .9, H);
+      s += '<path d="' + fuzz(100, cy, r * 1.08, r * .92, 12 + st * 2, .07) + '" fill="' + F + '" stroke="' + E + '" stroke-width="2.5" stroke-linejoin="round"/><ellipse cx="' + (100 - r * .25) + '" cy="' + (cy - r * .5) + '" rx="' + r * .35 + '" ry="' + r * .16 + '" fill="' + L + '" opacity=".6"/>';
+      var pos = [[-.55, -.4, -40], [.52, -.5, 30], [.72, .12, -10], [-.72, .25, 20]];
+      for (i = 0; i < (st === 4 ? 0 : st - 3); i++) s += leaf(100 + pos[i][0] * r, cy + pos[i][1] * r, pos[i][2], r * .3, "#8fd0f6").replace(/#7a4fc0/g, "#3b8fd6");
+      s += pface(100, cy + r * .1, .5 + r / 110, false);
+      if (st >= 5) s += heart(38, 60, 1.2, H);
+      if (st >= 6) s += heart(164, 52, 1.4, H);
+      if (st === 7) {
+        s += heart(30, 128, 1.1, H) + heart(172, 118, 1.2, H);
+        [[62, 62], [140, 60], [112, 40]].forEach(function (p) { s += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="4" fill="#ff8fa3"/><circle cx="' + p[0] + '" cy="' + p[1] + '" r="1.5" fill="#f2c14e"/>'; });
+        s += '<path d="M24 80l3 7 7 3-7 3-3 7-3-7-7-3 7-3zM176 78l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#f2c14e"/>';
+      }
+    }
+    return '<svg viewBox="0 0 200 200" role="img" aria-label="' + STAGE_NAMES[st] + '">' + s + '</svg>';
+  }
+  var goalsKey = "";
+  function renderGoal() {
+    var key = JSON.stringify(state.goals);
+    if (key === goalsKey && el("goals").firstChild) return;
+    goalsKey = key;
+    el("goals").innerHTML = state.goals.length ? state.goals.map(function (g) {
+      var total = g.deposits.reduce(function (a, d) { return a + d.val; }, 0), target = Number(g.target) || 0;
+      var pct = target ? Math.min(total / target * 100, 100) : 0, st = stageOf(pct, total);
+      var note = pct >= 100 ? "Meta alcançada! Parabéns." : "Faltam " + brl.format(Math.max(target - total, 0)) + " para chegar lá.";
+      var last = g.deposits.length ? g.deposits[g.deposits.length - 1] : null;
+      if (last && pct < 100) note += " Último: " + brl.format(last.val) + " em " + last.date.slice(8, 10) + "/" + last.date.slice(5, 7) + ".";
+      return '<article class="goal" data-gid="' + g.id + '"><div class="gplant">' + plant(st) + '</div><div class="ginfo">' +
+        '<div class="ghead"><h3>' + esc(g.name) + '</h3><span class="gstage">' + STAGE_NAMES[st] + '</span></div>' +
+        '<div class="bar-head"><span class="num">' + brl.format(total) + " de " + brl.format(target) + '</span><span class="num">' + pct.toFixed(0) + '%</span></div>' +
+        '<div class="track"><div class="fill" style="width:' + pct + '%"></div></div><small class="hint">' + note + '</small>' +
+        '<div class="gadd"><input type="number" data-dep inputmode="decimal" min="0" step="0.01" placeholder="Valor guardado (R$)" aria-label="Valor guardado"><button class="btn" type="button" data-dep-add>Adicionar</button></div>' +
+        '<div class="gacts">' + (last ? '<button type="button" data-undo>Desfazer último</button>' : '') + '<button type="button" data-del>Excluir meta</button></div></div></article>';
+    }).join("") : '<p class="empty">Você ainda não tem metas. Crie a primeira acima.</p>';
+  }
+  el("gAdd").addEventListener("click", function () {
+    var name = el("gName").value.replace(/["'<>&]/g, "").trim().slice(0, 40), target = parseFloat(el("gTarget").value) || 0;
+    if (!name || target <= 0) { el("gMsg").textContent = "Informe o nome e o valor da meta."; return; }
+    state.goals.push({ id: uidGen(), name: name, target: target, deposits: [] });
+    el("gName").value = ""; el("gTarget").value = ""; el("gMsg").textContent = "";
+    save(); renderGoal(); render();
+  });
+  el("goals").addEventListener("click", function (e) {
+    var t = e.target, card = t.closest && t.closest("[data-gid]");
+    if (!card) return;
+    var g = state.goals.filter(function (x) { return x.id === card.getAttribute("data-gid"); })[0];
+    if (!g) return;
+    if (t.hasAttribute("data-dep-add")) {
+      var v = parseFloat(card.querySelector("[data-dep]").value);
+      if (!(v > 0)) return;
+      g.deposits.push({ id: uidGen(), val: Math.round(v * 100) / 100, date: ymd(new Date()) });
+      save(); renderGoal(); render();
+    } else if (t.hasAttribute("data-undo")) {
+      g.deposits.pop(); save(); renderGoal(); render();
+    } else if (t.hasAttribute("data-del")) {
+      if (t.classList.contains("sure")) { state.goals = state.goals.filter(function (x) { return x !== g; }); save(); renderGoal(); render(); }
+      else { t.textContent = "Confirmar?"; t.classList.add("sure"); }
+    }
+  });
+  el("goals").addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && e.target.hasAttribute("data-dep")) { e.preventDefault(); e.target.closest("[data-gid]").querySelector("[data-dep-add]").click(); }
+  });
 
   function render() {
     el("monthLabel").textContent = view.toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
@@ -295,11 +389,11 @@
     el("moodTitle").textContent = MOODS[lvl].title;
     el("moodText").textContent = MOODS[lvl].text;
 
-    var mon = Number(state.goal.monthly) || 0;
+    var mon = savedIn(monthKey(view));
     var left = inc - mon - out;
     el("spendVal").textContent = brl.format(left);
     el("spend").className = "spend" + (left < 0 ? " neg" : "");
-    el("spendCalc").textContent = "Receitas " + brl.format(inc) + " − guardar " + brl.format(mon) + " − despesas " + brl.format(out);
+    el("spendCalc").textContent = "Receitas " + brl.format(inc) + " − guardado " + brl.format(mon) + " − despesas " + brl.format(out);
     var now = new Date(), day = "";
     if (monthKey(now) === monthKey(view)) {
       var last = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
@@ -353,20 +447,10 @@
 
   el("clearExamples").onclick = function () {
     state.tx = state.tx.filter(function (t) { return !t.ex; });
-    state.budgets = {}; state.goal = { name: "", target: 0, current: 0, monthly: 0 };
+    state.budgets = {}; state.goals = [];
     state.examples = false; save(); renderGoal(); render();
   };
 
-  function goalChange() {
-    state.goal = {
-      name: el("gName").value.trim(),
-      target: parseFloat(el("gTarget").value) || 0,
-      current: parseFloat(el("gCurrent").value) || 0,
-      monthly: parseFloat(el("gMonthly").value) || 0
-    };
-    save(); renderGoal(); render();
-  }
-  ["gName", "gTarget", "gCurrent", "gMonthly"].forEach(function (id) { el(id).addEventListener("change", goalChange); });
 
   el("budgets").addEventListener("change", function (e) {
     var c = e.target.getAttribute("data-cat");
