@@ -16,7 +16,7 @@
     5: { title: "Mês bem no vermelho", text: "O buraco está grande. Revise os maiores gastos primeiro." }
   };
 
-  function emptyState() { return { tx: [], budgets: {}, cats: { exp: [], inc: [] }, examples: false, goals: [] }; }
+  function emptyState() { return { tx: [], budgets: {}, cats: { exp: [], inc: [] }, examples: false, goals: [], fixed: [] }; }
   function normalize(s) {
     var base = emptyState();
     if (!s || !Array.isArray(s.tx)) return base;
@@ -26,6 +26,7 @@
       base.goals = [{ id: uidGen(), name: s.goal.name || "Minha meta", target: Number(s.goal.target) || 0,
         deposits: Number(s.goal.current) > 0 ? [{ id: uidGen(), val: Number(s.goal.current), date: ymd(new Date()) }] : [] }];
     }
+    base.fixed = Array.isArray(s.fixed) ? s.fixed : [];
     base.cats = { exp: (s.cats && Array.isArray(s.cats.exp)) ? s.cats.exp : [], inc: (s.cats && Array.isArray(s.cats.inc)) ? s.cats.inc : [] };
     return base;
   }
@@ -193,7 +194,7 @@
   function seedExamples() {
     var m = monthKey(new Date());
     state = {
-      cats: { exp: [], inc: [] },
+      cats: { exp: [], inc: [] }, fixed: [],
       examples: true,
       budgets: { "Mercado": 600, "Lazer": 250, "Transporte": 200 },
       goals: [{ id: uidGen(), name: "Reserva de emergência", target: 6000, deposits: [{ id: uidGen(), val: 1500, date: m + "-03" }] }],
@@ -219,6 +220,9 @@
     var cur = el("cat").value;
     fillCats();
     if (allCats(type).indexOf(cur) >= 0) el("cat").value = cur;
+    var fc = el("fxCat").value;
+    el("fxCat").innerHTML = allCats("exp").map(function (c) { return "<option>" + esc(c) + "</option>"; }).join("");
+    if (allCats("exp").indexOf(fc) >= 0) el("fxCat").value = fc;
     el("catsBox").innerHTML = ["exp", "inc"].map(function (t) {
       var def = (t === "exp" ? EXP_CATS : INC_CATS).join(", ");
       var chips = (state.cats[t] || []).map(function (c) {
@@ -259,10 +263,81 @@
     el("typeInc").setAttribute("aria-pressed", t === "inc");
     fillCats();
   }
+  function fxActive(f, k) { return k >= f.start && (!f.end || k <= f.end); }
+  function fxVal(f, k) {
+    if (f.once && f.once[k] != null) return f.once[k];
+    var v = f.vals[0].val;
+    f.vals.forEach(function (x) { if (x.from <= k) v = x.val; });
+    return v;
+  }
+  function fxDate(f, k) {
+    var d = Math.min(f.day, new Date(+k.slice(0, 4), +k.slice(5, 7), 0).getDate());
+    return k + "-" + (d < 10 ? "0" : "") + d;
+  }
+  function prevKey(k) {
+    var y = +k.slice(0, 4), m = +k.slice(5, 7) - 1;
+    if (m < 1) { m = 12; y--; }
+    return y + "-" + (m < 10 ? "0" : "") + m;
+  }
+  function mY(k) { return k.slice(5, 7) + "/" + k.slice(0, 4); }
+  var fixedKey = "";
+  function renderFixed() {
+    var k = monthKey(view), key = JSON.stringify([state.fixed, k]);
+    if (key === fixedKey) return;
+    fixedKey = key;
+    var mlabel = view.toLocaleDateString("pt-BR", { month: "long" });
+    el("fxHint").textContent = "A despesa passa a valer a partir de " + mY(k) + " e se repete todo mês.";
+    el("fixedList").innerHTML = state.fixed.length ? state.fixed.map(function (f) {
+      var on = fxActive(f, k);
+      var info = esc(f.cat) + " · dia " + f.day + (f.end ? " · até " + mY(f.end) : " · sem data final");
+      return '<div class="fx" data-fid="' + f.id + '"><div class="fxhead"><b>' + esc(f.name) + '</b><small>' + info + '</small></div>' +
+        (on ? '<div class="fxedit"><input type="number" data-fxv inputmode="decimal" min="0" step="0.01" value="' + fxVal(f, k) + '" aria-label="Valor em ' + mlabel + '"><button class="btn" type="button" data-fx-once>Só em ' + mlabel + '</button><button class="btn alt" type="button" data-fx-fwd>Daqui para frente</button></div>'
+          : '<small class="hint">Não vale em ' + mY(k) + '.</small>') +
+        '<div class="gacts">' + (on ? '<button type="button" data-fx-stop>Parar a partir de ' + mlabel + '</button>' : '') + '<button type="button" data-fx-del>Excluir</button></div></div>';
+    }).join("") : '<p class="empty">Nenhuma despesa fixa ainda.</p>';
+  }
+  el("fxAdd").addEventListener("click", function () {
+    var name = el("fxName").value.replace(/["'<>&]/g, "").trim().slice(0, 40), val = parseFloat(el("fxVal").value);
+    var day = Math.min(Math.max(parseInt(el("fxDay").value, 10) || 1, 1), 31), end = el("fxEnd").value, start = monthKey(view);
+    if (!name || !(val > 0)) { el("fxMsg").textContent = "Informe o nome e o valor."; return; }
+    if (end && end < start) { el("fxMsg").textContent = "A data final não pode ser antes de " + mY(start) + "."; return; }
+    state.fixed.push({ id: uidGen(), name: name, cat: el("fxCat").value, day: day, start: start, end: end || "", vals: [{ from: start, val: Math.round(val * 100) / 100 }], once: {} });
+    ["fxName", "fxVal", "fxDay", "fxEnd"].forEach(function (id) { el(id).value = ""; });
+    el("fxMsg").textContent = "Despesa fixa adicionada.";
+    save(); render();
+  });
+  el("fixedList").addEventListener("click", function (e) {
+    var t = e.target, card = t.closest && t.closest("[data-fid]");
+    if (!card) return;
+    var f = state.fixed.filter(function (x) { return x.id === card.getAttribute("data-fid"); })[0];
+    if (!f) return;
+    var k = monthKey(view), v = Math.round(parseFloat((card.querySelector("[data-fxv]") || {}).value) * 100) / 100;
+    if (t.hasAttribute("data-fx-once")) {
+      if (!(v >= 0)) return;
+      f.once = f.once || {}; f.once[k] = v;
+    } else if (t.hasAttribute("data-fx-fwd")) {
+      if (!(v >= 0)) return;
+      f.vals = f.vals.filter(function (x) { return x.from < k; }); f.vals.push({ from: k, val: v });
+      Object.keys(f.once || {}).forEach(function (m) { if (m >= k) delete f.once[m]; });
+    } else if (t.hasAttribute("data-fx-stop")) {
+      if (prevKey(k) < f.start) state.fixed = state.fixed.filter(function (x) { return x !== f; });
+      else f.end = prevKey(k);
+    } else if (t.hasAttribute("data-fx-del")) {
+      if (!t.classList.contains("sure")) { t.textContent = "Confirmar?"; t.classList.add("sure"); return; }
+      state.fixed = state.fixed.filter(function (x) { return x !== f; });
+    } else return;
+    save(); render();
+  });
+  el("fixedList").addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && e.target.hasAttribute("data-fxv")) { e.preventDefault(); e.target.closest("[data-fid]").querySelector("[data-fx-once]").click(); }
+  });
   function monthTx() {
     var k = monthKey(view);
-    return state.tx.filter(function (t) { return t.date.slice(0, 7) === k; })
-      .sort(function (a, b) { return b.date.localeCompare(a.date); });
+    var list = state.tx.filter(function (t) { return t.date.slice(0, 7) === k; });
+    state.fixed.forEach(function (f) {
+      if (fxActive(f, k)) list.push({ id: "fx-" + f.id, type: "exp", desc: f.name, val: fxVal(f, k), cat: f.cat, date: fxDate(f, k), fixed: true });
+    });
+    return list.sort(function (a, b) { return b.date.localeCompare(a.date); });
   }
 
   function setVal(id, v) { var n = el(id); if (document.activeElement !== n) n.value = v; }
@@ -389,6 +464,7 @@
     el("moodTitle").textContent = MOODS[lvl].title;
     el("moodText").textContent = MOODS[lvl].text;
 
+    renderFixed();
     var mon = savedIn(monthKey(view));
     var left = inc - mon - out;
     el("spendVal").textContent = brl.format(left);
@@ -422,7 +498,7 @@
       var d = t.date.slice(8, 10) + "/" + t.date.slice(5, 7);
       return '<div class="tx"><span class="d num">' + d + '</span><span class="t">' + esc(t.desc) + "<small>" + esc(t.cat) + '</small></span>' +
         '<b class="num ' + t.type + '">' + (t.type === "inc" ? "+ " : "− ") + brl.format(t.val) + '</b>' +
-        '<button class="del" data-id="' + t.id + '">Excluir</button></div>';
+        (t.fixed ? '<span class="fixtag">Fixa</span>' : '<button class="del" data-id="' + t.id + '">Excluir</button>') + '</div>';
     }).join("") : '<p class="empty">Nenhum lançamento neste mês. Use o formulário para adicionar o primeiro.</p>';
   }
 

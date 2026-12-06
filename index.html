@@ -62,6 +62,15 @@ input[type="date"] { min-width: 0; max-width: 100%; width: 100%; -webkit-appeara
 .gacts button { background: none; border: 0; color: var(--muted); font: 600 .82rem var(--font-body); padding: 4px 0; cursor: pointer; text-decoration: underline; }
 .gacts button.sure { color: var(--expense); }
 @media (max-width: 520px) { .goal { grid-template-columns: 1fr; justify-items: center; } .gplant svg { width: 170px; height: 170px; } .ginfo { width: 100%; } }
+.fixed { display: flex; flex-direction: column; }
+.fx { display: flex; flex-direction: column; gap: 8px; padding: 14px 0; border-top: 1px solid var(--line); }
+.fxhead { display: flex; flex-direction: column; }
+.fxhead small { color: var(--muted); }
+.fxedit { display: flex; flex-wrap: wrap; gap: 8px; }
+.fxedit input { flex: 1 1 110px; min-width: 0; }
+.fxedit .btn { white-space: nowrap; }
+.btn.alt { background: var(--track); color: var(--accent); }
+.fixtag { background: var(--track); color: var(--accent); font-weight: 700; font-size: .75rem; border-radius: 99px; padding: 4px 10px; }
 </style>
 </head>
 <body>
@@ -166,6 +175,24 @@ input[type="date"] { min-width: 0; max-width: 100%; width: 100%; -webkit-appeara
     </section>
 
   <section>
+    <h2>Despesas fixas</h2>
+    <p class="empty">Contas que se repetem todo mês, como internet ou celular. Se o valor variar, é só ajustar abaixo.</p>
+    <div class="gnew">
+      <label for="fxName">Nome<input id="fxName" type="text" maxlength="40" placeholder="Ex.: Vivo"></label>
+      <div class="row2">
+        <label for="fxVal">Valor (R$)<input id="fxVal" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0,00"></label>
+        <label for="fxDay">Dia do mês<input id="fxDay" type="number" inputmode="numeric" min="1" max="31" placeholder="10"></label>
+      </div>
+      <label for="fxCat">Categoria<select id="fxCat"></select></label>
+      <label for="fxEnd">Até quando (opcional)<input id="fxEnd" type="month"></label>
+      <button class="btn" id="fxAdd" type="button">Adicionar despesa fixa</button>
+    </div>
+    <p class="hint" id="fxHint" style="margin:0"></p>
+    <p class="hint" id="fxMsg" aria-live="polite" style="margin:0"></p>
+    <div class="fixed" id="fixedList"></div>
+  </section>
+
+  <section>
     <h2>Lançamentos do mês</h2>
     <div class="list" id="list"></div>
   </section>
@@ -234,7 +261,7 @@ input[type="date"] { min-width: 0; max-width: 100%; width: 100%; -webkit-appeara
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="firebase-config.js"></script>
-<script src="app.js?v=4"></script>
+<script src="app.js?v=5"></script>
 <script>
 (function(){
   var btns=document.querySelectorAll(".tabbar [data-tab]");
