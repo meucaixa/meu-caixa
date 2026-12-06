@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Meu Caixa</title>
+<meta name="theme-color" content="#7a3fb8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Meu Caixa">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- ===== TELA DE LOGIN ===== -->
+<main id="auth" class="wrap narrow" hidden>
+  <div class="hero"><h1>Meu Caixa</h1><p>Entre para ver suas finanças em qualquer aparelho.</p></div>
+  <section>
+    <div class="seg plain" role="group" aria-label="Entrar ou criar conta">
+      <button type="button" id="tabLogin" aria-pressed="true">Entrar</button>
+      <button type="button" id="tabSignup" aria-pressed="false">Criar conta</button>
+    </div>
+    <form id="authForm">
+      <label for="email">E-mail
+        <input id="email" type="email" autocomplete="email" required>
+      </label>
+      <label for="pass">Senha (mínimo 6 caracteres)
+        <input id="pass" type="password" autocomplete="current-password" minlength="6" required>
+      </label>
+      <button class="btn" id="authBtn" type="submit">Entrar</button>
+    </form>
+    <button class="link" id="forgot" type="button">Esqueci minha senha</button>
+    <p class="hint" id="authMsg" aria-live="polite"></p>
+  </section>
+</main>
+
+<!-- ===== APP ===== -->
+<div id="app" class="wrap" hidden>
+  <header class="hero">
+    <div class="hero-top">
+      <h1>Meu Caixa</h1>
+      <div class="who">
+        <span id="who"></span>
+        <button class="chip" id="logout" type="button">Sair</button>
+      </div>
+    </div>
+    <div class="month">
+      <button class="icon-btn" id="prev" aria-label="Mês anterior">‹</button>
+      <strong id="monthLabel"></strong>
+      <button class="icon-btn" id="next" aria-label="Próximo mês">›</button>
+    </div>
+    <small id="status" aria-live="polite"></small>
+  </header>
+
+  <div class="banner" id="banner" hidden>
+    <span>Estes valores são exemplos para você ver o app funcionando.</span>
+    <button class="btn ghost" id="clearExamples" type="button">Limpar exemplos e começar</button>
+  </div>
+
+  <div class="mood" aria-live="polite">
+    <div id="mascot"></div>
+    <div>
+      <div class="lvl" id="moodTitle"></div>
+      <p id="moodText"></p>
+    </div>
+  </div>
+
+  <div class="spend" id="spend">
+    <span>Ainda posso gastar neste mês</span>
+    <b class="num" id="spendVal"></b>
+    <small class="num" id="spendCalc"></small>
+    <small class="num" id="spendDay"></small>
+  </div>
+
+  <div class="tiles">
+    <div class="tile"><span>Receitas do mês</span><b class="num in" id="tIn"></b></div>
+    <div class="tile"><span>Despesas do mês</span><b class="num out" id="tOut"></b></div>
+    <div class="tile"><span>Saldo do mês</span><b class="num" id="tBal"></b></div>
+  </div>
+
+  <div class="cols">
+    <section>
+      <h2>Novo lançamento</h2>
+      <form id="form">
+        <div class="seg" role="group" aria-label="Tipo">
+          <button type="button" class="exp" id="typeExp" aria-pressed="true">Despesa</button>
+          <button type="button" class="inc" id="typeInc" aria-pressed="false">Receita</button>
+        </div>
+        <label for="desc">Descrição
+          <input id="desc" type="text" placeholder="Ex.: Feira da semana" maxlength="60" required>
+        </label>
+        <div class="row2">
+          <label for="val">Valor (R$)
+            <input id="val" type="number" inputmode="decimal" min="0.01" step="0.01" placeholder="0,00" required>
+          </label>
+          <label for="date">Data
+            <input id="date" type="date" required>
+          </label>
+        </div>
+        <label for="cat">Categoria
+          <select id="cat"></select>
+        </label>
+        <button class="btn" type="submit">Adicionar</button>
+      </form>
+    </section>
+
+    <section>
+      <h2>Para onde foi o dinheiro</h2>
+      <div class="bars" id="bars"></div>
+    </section>
+  </div>
+
+  <section>
+    <h2>Meu objetivo de guardar</h2>
+    <div class="grid">
+      <label for="gName">O que estou juntando
+        <input id="gName" type="text" placeholder="Ex.: Reserva de emergência" maxlength="40">
+      </label>
+      <div class="row2">
+        <label for="gTarget">Quanto quero juntar (R$)
+          <input id="gTarget" type="number" inputmode="decimal" min="0" step="50">
+        </label>
+        <label for="gCurrent">Quanto já tenho (R$)
+          <input id="gCurrent" type="number" inputmode="decimal" min="0" step="50">
+        </label>
+      </div>
+      <label for="gMonthly">Quanto quero guardar por mês (R$)
+        <input id="gMonthly" type="number" inputmode="decimal" min="0" step="10">
+      </label>
+    </div>
+    <div>
+      <div class="bar-head"><span id="gLabel"></span><span class="num" id="gPct"></span></div>
+      <div class="track"><div class="fill" id="gFill" style="width:0"></div></div>
+      <p class="hint num" id="gEta" style="margin:8px 0 0"></p>
+    </div>
+  </section>
+
+  <section>
+    <h2>Orçamento do mês</h2>
+    <p class="empty">Defina um limite por categoria. A barra avisa quando você passa de 80% e de 100%.</p>
+    <div class="bars" id="budgets"></div>
+  </section>
+
+  <section>
+    <h2>Lançamentos do mês</h2>
+    <div class="list" id="list"></div>
+  </section>
+
+  <section>
+    <h2>Minhas imagens dos humores</h2>
+    <p class="empty">Escolha uma imagem da sua galeria para cada humor. Elas ficam guardadas só neste aparelho (não vão para a nuvem). Sem imagem, aparece o monstrinho.</p>
+    <div id="picker"></div>
+    <p class="hint" id="pickMsg" aria-live="polite" style="margin:0"></p>
+  </section>
+
+  <section>
+    <h2>Backup dos dados</h2>
+    <p class="empty">Para trazer os dados da versão anterior do app, copie o backup de lá e cole aqui. Também serve para guardar uma cópia extra.</p>
+    <label for="bk">Texto do backup
+      <textarea id="bk" rows="4" spellcheck="false" placeholder="Cole aqui o backup para restaurar"></textarea>
+    </label>
+    <div class="row2">
+      <button class="btn ghost" id="bkCopy" type="button">Copiar backup</button>
+      <button class="btn" id="bkRestore" type="button">Restaurar do texto</button>
+    </div>
+    <p class="hint" id="bkMsg" aria-live="polite" style="margin:0"></p>
+  </section>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
