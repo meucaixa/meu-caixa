@@ -60,36 +60,59 @@
   }
 
   /* ====== MASCOTE: usa as imagens da pasta images/ e, se faltar alguma, um monstrinho desenhado em SVG ====== */
+  function fuzz(cx, cy, rx, ry, n, amp) {
+    var d = "";
+    for (var i = 0; i < n * 2; i++) {
+      var ang = i / (n * 2) * Math.PI * 2 - Math.PI / 2, k = i % 2 ? 1 - amp : 1;
+      d += (i ? "L" : "M") + (cx + Math.cos(ang) * rx * k).toFixed(1) + " " + (cy + Math.sin(ang) * ry * k).toFixed(1);
+    }
+    return d + "Z";
+  }
   function mascot(level) {
-    var body = '<ellipse cx="75" cy="182" rx="22" ry="9" fill="#6a5bc4"/><ellipse cx="125" cy="182" rx="22" ry="9" fill="#6a5bc4"/>' +
-      '<polygon points="62,64 70,30 88,56" fill="#f2c14e"/><polygon points="138,64 130,30 112,56" fill="#f2c14e"/>' +
-      '<ellipse cx="100" cy="118" rx="72" ry="66" fill="#8274dc"/><ellipse cx="100" cy="140" rx="42" ry="34" fill="#a99ceb"/>';
+    var FUR = "#b784f0", EDGE = "#7a4fc0", INK = "#1a1030", BLUSH = "#ff8fa3";
+    var HL = "M60 66 C42 56 36 34 48 20 C60 30 70 44 76 58 Z", HR = "M140 66 C158 56 164 34 152 20 C140 30 130 44 124 58 Z";
+    var horn = function (d, id) {
+      return '<clipPath id="' + id + '"><path d="' + d + '"/></clipPath><path d="' + d + '" fill="#6cc0f2" stroke="#2f7fbf" stroke-width="2" stroke-linejoin="round"/>' +
+        '<path clip-path="url(#' + id + ')" d="M30 30H170M30 43H170M30 56H170" stroke="#c4e8fb" stroke-width="5"/>';
+    };
+    var foot = function (cx) {
+      return '<ellipse cx="' + cx + '" cy="184" rx="26" ry="14" fill="' + FUR + '" stroke="' + EDGE + '" stroke-width="2.5"/>' +
+        '<ellipse cx="' + cx + '" cy="187" rx="9" ry="6" fill="#6f3fa5"/><circle cx="' + (cx - 11) + '" cy="178" r="3.4" fill="#6f3fa5"/><circle cx="' + cx + '" cy="175" r="3.4" fill="#6f3fa5"/><circle cx="' + (cx + 11) + '" cy="178" r="3.4" fill="#6f3fa5"/>';
+    };
+    var body = horn(HL, "hl") + horn(HR, "hr") +
+      '<path d="' + fuzz(100, 162, 48, 34, 14, 0.08) + '" fill="' + FUR + '" stroke="' + EDGE + '" stroke-width="2.5" stroke-linejoin="round"/>' +
+      '<ellipse cx="100" cy="166" rx="24" ry="22" fill="#e2c8fb"/>' + foot(62) + foot(138) +
+      '<path d="' + fuzz(100, 102, 78, 64, 24, 0.07) + '" fill="' + FUR + '" stroke="' + EDGE + '" stroke-width="2.5" stroke-linejoin="round"/>';
+    var eye = function (cx, dx, dy) {
+      return '<ellipse cx="' + cx + '" cy="102" rx="17" ry="19" fill="#fff" stroke="' + INK + '" stroke-width="2"/>' +
+        '<circle cx="' + (cx + dx) + '" cy="' + (104 + dy) + '" r="12" fill="#6b3fa8"/><circle cx="' + (cx + dx) + '" cy="' + (104 + dy) + '" r="8.5" fill="' + INK + '"/>' +
+        '<circle cx="' + (cx + dx - 4) + '" cy="' + (99 + dy) + '" r="4" fill="#fff"/><circle cx="' + (cx + dx + 4) + '" cy="' + (109 + dy) + '" r="2" fill="#fff"/>';
+    };
+    var brow = function (d) { return '<path d="' + d + '" fill="none" stroke="' + EDGE + '" stroke-width="3.5" stroke-linecap="round"/>'; };
+    var cheeks = function (o) { return '<ellipse cx="48" cy="124" rx="11" ry="7" fill="' + BLUSH + '" opacity="' + o + '"/><ellipse cx="152" cy="124" rx="11" ry="7" fill="' + BLUSH + '" opacity="' + o + '"/>'; };
+    var stroke = function (d) { return '<path d="' + d + '" fill="none" stroke="' + INK + '" stroke-width="4.5" stroke-linecap="round"/>'; };
     var eyes, mouth, extra = "";
-    var white = function (cx) { return '<circle cx="' + cx + '" cy="92" r="17" fill="#fff"/>'; };
-    var pupil = function (cx, dy) { return '<circle cx="' + cx + '" cy="' + (92 + dy) + '" r="8" fill="#1d1b3a"/><circle cx="' + (cx + 3) + '" cy="' + (89 + dy) + '" r="2.5" fill="#fff"/>'; };
     if (level === 1) {
-      eyes = white(75) + white(125) + pupil(75, 0) + pupil(125, 0);
-      mouth = '<path d="M68 122 Q100 172 132 122 Z" fill="#2a1f4d"/><path d="M84 142 Q100 158 116 142 Q100 148 84 142 Z" fill="#ff8fa3"/>';
-      extra = '<circle cx="52" cy="120" r="9" fill="#ff9fb3" opacity=".6"/><circle cx="148" cy="120" r="9" fill="#ff9fb3" opacity=".6"/>' +
-        '<path d="M28 50 l4 10 l10 4 l-10 4 l-4 10 l-4 -10 l-10 -4 l10 -4 z" fill="#f2c14e"/><path d="M172 40 l3 8 l8 3 l-8 3 l-3 8 l-3 -8 l-8 -3 l8 -3 z" fill="#f2c14e"/>';
+      eyes = eye(72, 1, 0) + eye(128, 1, 0) + brow("M58 74Q70 66 84 72") + brow("M116 72Q130 66 142 74");
+      mouth = '<path d="M82 124Q100 152 118 124Z" fill="#8a1f3a" stroke="' + INK + '" stroke-width="2.5" stroke-linejoin="round"/><path d="M91 138Q100 130 109 138Q100 146 91 138Z" fill="' + BLUSH + '"/>' +
+        '<path d="M86 125l3 7 4-7zM107 125l4 7 3-7z" fill="#fff"/>';
+      extra = cheeks(0.6) + '<path d="M172 44c-9-9-20 3-9 12l9 8 9-8c11-9 0-21-9-12z" fill="none" stroke="#9a4fd0" stroke-width="3" stroke-linejoin="round"/><path d="M186 30l6-5M190 42l7-1" stroke="#9a4fd0" stroke-width="3" stroke-linecap="round"/>';
     } else if (level === 2) {
-      eyes = white(75) + white(125) + pupil(75, 0) + pupil(125, 0);
-      mouth = '<path d="M82 128 Q100 146 118 128" fill="none" stroke="#2a1f4d" stroke-width="5" stroke-linecap="round"/>';
-      extra = '<circle cx="54" cy="122" r="7" fill="#ff9fb3" opacity=".45"/><circle cx="146" cy="122" r="7" fill="#ff9fb3" opacity=".45"/>';
+      eyes = eye(72, 3, 0) + eye(128, 3, 0) + brow("M58 76Q70 70 84 74") + brow("M116 74Q130 70 142 76");
+      mouth = stroke("M86 128Q100 140 114 128");
+      extra = cheeks(0.45);
     } else if (level === 3) {
-      eyes = white(75) + white(125) + pupil(75, 4) + pupil(125, 4);
-      mouth = '<path d="M84 136 Q100 131 116 136" fill="none" stroke="#2a1f4d" stroke-width="5" stroke-linecap="round"/>' +
-        '<path d="M58 72 L88 78 M142 72 L112 78" stroke="#2a1f4d" stroke-width="4" stroke-linecap="round"/>';
+      eyes = eye(72, 0, 5) + eye(128, 0, 5) + brow("M58 76L84 76") + brow("M116 76L142 76");
+      mouth = stroke("M88 132L112 132");
+      extra = cheeks(0.3);
     } else if (level === 4) {
-      eyes = white(75) + white(125) + pupil(75, 6) + pupil(125, 6);
-      mouth = '<path d="M80 146 Q100 124 120 146" fill="none" stroke="#2a1f4d" stroke-width="5" stroke-linecap="round"/>' +
-        '<path d="M56 80 L90 70 M144 80 L110 70" stroke="#2a1f4d" stroke-width="4" stroke-linecap="round"/>';
-      extra = '<path d="M62 112 Q58 124 62 130 Q70 124 62 112 Z" fill="#7cc6ff"/>';
+      eyes = eye(72, 0, 6) + eye(128, 0, 6) + brow("M58 80L84 70") + brow("M116 70L142 80");
+      mouth = stroke("M86 138Q100 122 114 138");
+      extra = cheeks(0.3) + '<path d="M168 66c-6 9-9 14-9 19a9 9 0 0 0 18 0c0-5-3-10-9-19z" fill="#7cc6ff" stroke="#3b8fd6" stroke-width="2"/>';
     } else {
-      eyes = '<path d="M58 94 Q75 78 92 94" fill="none" stroke="#1d1b3a" stroke-width="5" stroke-linecap="round"/><path d="M108 94 Q125 78 142 94" fill="none" stroke="#1d1b3a" stroke-width="5" stroke-linecap="round"/>';
-      mouth = '<ellipse cx="100" cy="146" rx="20" ry="15" fill="#2a1f4d"/><ellipse cx="100" cy="152" rx="11" ry="6" fill="#ff8fa3"/>';
-      extra = '<path d="M68 100 Q54 130 62 160 Q78 140 76 102 Z" fill="#7cc6ff"/><path d="M132 100 Q146 130 138 160 Q122 140 124 102 Z" fill="#7cc6ff"/>' +
-        '<path d="M50 78 L86 64 M150 78 L114 64" stroke="#2a1f4d" stroke-width="4" stroke-linecap="round"/>';
+      eyes = '<path d="M55 104Q72 90 89 104M111 104Q128 90 145 104" fill="none" stroke="' + INK + '" stroke-width="5" stroke-linecap="round"/>' + brow("M58 82L84 72") + brow("M116 72L142 82");
+      mouth = '<ellipse cx="100" cy="136" rx="14" ry="12" fill="#8a1f3a" stroke="' + INK + '" stroke-width="2.5"/><ellipse cx="100" cy="142" rx="8" ry="5" fill="' + BLUSH + '"/>';
+      extra = cheeks(0.3) + '<path d="M66 108Q56 130 62 150Q76 134 76 110Z M134 108Q144 130 138 150Q124 134 124 110Z" fill="#7cc6ff" stroke="#3b8fd6" stroke-width="2" stroke-linejoin="round"/>';
     }
     return '<svg viewBox="0 0 200 200" role="img" aria-label="Humor: ' + MOODS[level].title + '">' + body + extra + eyes + mouth + '</svg>';
   }
